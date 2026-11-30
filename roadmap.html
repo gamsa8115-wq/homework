@@ -387,10 +387,15 @@ function appRowInfo(st,row){var a=appStuOf(st);if(!a||!APPS.books.length)return 
 function appHasNth(st,row,bid,n){var cu=st.custom&&st.custom[row];if(cu&&cu.length)return cu.some(function(x){return x.ref===bid&&itemNth(x)===n});var b=blk(bid);return !!b&&itemNth(b)===n}
 function appNthAlias(st,row,o){var r={act:{},done:{},ds:{},lab:{}};
   /* v102 앱 차수를 순서대로 1·2·3…번째 칸에 (예: 친구들과 4차 → 5차 = 이 학생의 첫째·둘째). 화면 이름은 앱 차수(lab) */
-  var refs={};[o.act,o.done].forEach(function(m){Object.keys(m).forEach(function(k){var q=k.split('#');(refs[q[0]]=refs[q[0]]||{})[+q[1]]=1})});var mp={};
-  Object.keys(refs).forEach(function(ref){var ns=Object.keys(refs[ref]).map(Number).sort(function(a,b){return a-b});if(ns.some(function(n){return n>1&&appHasNth(st,row,ref,n)}))return;
-    ns.forEach(function(n,i){mp[ref+'#'+n]=ref+'#'+(i+1);if(n!==i+1)r.lab[ref+'#'+(i+1)]=n})});
-  if(Object.keys(mp).length){var re=function(m){var x={};Object.keys(m).forEach(function(k){x[mp[k]||k]=m[k]});return x};o={act:re(o.act),done:re(o.done),ds:re(o.ds)}}
+  /* 차수 없이 배부(예: 1·2·3차 끝낸 뒤 '과거 과거분사')한 진행 중 교재가 끝낸 1차와 겹치면, 끝낸 차수들 다음 순서로 */
+  var refs={};Object.keys(o.done).forEach(function(k){var q=k.split('#');(refs[q[0]]=refs[q[0]]||[]).push({n:+q[1],k:k,d:1})});
+  Object.keys(o.act).forEach(function(k){var q=k.split('#'),n=+q[1],ac=o.act[k],bare=!String(ac&&ac.coh||'').trim();var L=(refs[q[0]]=refs[q[0]]||[]);
+    var hit=L.some(function(e){return e.d&&e.n===n});L.push({n:hit?Math.max.apply(null,L.map(function(e){return e.n}))+0.5:n,k:k,a:1,bare:bare&&hit})});
+  var mpA={},mpD={},need=false;
+  Object.keys(refs).forEach(function(ref){var L=refs[ref];if(L.some(function(e){return e.n>1&&e.n%1===0&&appHasNth(st,row,ref,e.n)}))return;
+    var ns=[];L.forEach(function(e){if(ns.indexOf(e.n)<0)ns.push(e.n)});ns.sort(function(a,b){return a-b});
+    L.forEach(function(e){var i=ns.indexOf(e.n)+1,nk=ref+'#'+i;if(nk!==e.k)need=true;(e.a?mpA:mpD)[e.k]=nk;if(e.bare)r.lab[nk]=0;else if(e.n!==i)r.lab[nk]=e.n})});
+  if(need){var re=function(m,mp){var x={};Object.keys(m).forEach(function(k){x[mp[k]||k]=m[k]});return x};o={act:re(o.act,mpA),done:re(o.done,mpD),ds:re(o.ds,mpD)}}
   Object.keys(o.act).sort(function(a,b){return (+a.split('#')[1])-(+b.split('#')[1])}).forEach(function(k){var p=k.split('#'),n=+p[1];var k2=(n>1&&!appHasNth(st,row,p[0],n)&&!(o.done[p[0]+'#1']&&!o.act[p[0]+'#1']))?p[0]+'#1':k;/* v102 1차를 이미 끝냈으면 2차는 1차 칸에 합치지 않고 따로(1차 뒤에) */if(r.act[k2])k2=k;if(!r.act[k2])r.act[k2]=o.act[k]});
   Object.keys(o.done).forEach(function(k){var p=k.split('#'),n=+p[1];var k2=(n>1&&!appHasNth(st,row,p[0],n)&&!o.done[p[0]+'#1']&&!o.act[p[0]+'#1'])?p[0]+'#1':k;/* v102 끝낸 차수끼리도 따로 */if(r.act[k2]&&k2!==k)return;if(!r.done[k2]||r.done[k2]<o.done[k]){r.done[k2]=o.done[k];r.ds[k2]=o.ds[k]}});
   /* v102 따로 넣은 차수의 시작일을 모르면 앞 차수를 끝낸 날부터 */Object.keys(r.done).forEach(function(k){var q=k.split('#'),n=+q[1],pk=q[0]+'#'+(n-1);if(n>1&&!r.ds[k]&&r.done[pk]&&r.done[pk]<r.done[k])r.ds[k]=r.done[pk]});
@@ -1483,7 +1488,7 @@ function stuDetail(st){
     /* v92 같은 이름 교재가 한 줄에 여러 번(단어장 등) 나오면 화면에 1차·2차… 를 붙여요 */
     var NTH={},nc={},nt={};if(P){var seenI={};P.segs.slice().sort(function(x,y){return x.cal-y.cal}).forEach(function(g){if(g.exam||seenI[g.item.id])return;seenI[g.item.id]=1;var it=g.item;if(/\d+\s*차$/.test(it.title))return;var k=nkey(it.title)+'|'+(it.lane?1:0);nc[k]=(nc[k]||0)+1;nt[it.id]=[k,nc[k]]});var ex={};P.segs.forEach(function(g){if(!g.exam&&/\d+\s*차$/.test(g.item.title))ex[nkey(String(g.item.title).replace(/\s*\d+\s*차$/,''))+'|'+(g.item.lane?1:0)]=1});/* v102 '2차' 칸이 따로 있으면 이름 없는 칸은 '1차' */Object.keys(nt).forEach(function(id){if(nc[nt[id][0]]>1)NTH[id]=' '+nt[id][1]+'차';else if(ex[nt[id][0]])NTH[id]=' 1차'})}
     var LBI=(appRowInfo(st,r.id)||{}).lab||{};/* v102 앱 차수 이름(4차·5차…)으로 보여 줘요 */
-    var dT=function(it){var lb=it.ref&&LBI[akey(it)];if(lb)return String(it.title).replace(/\s*\d+\s*차$/,'')+' '+lb+'차';return it.title+(NTH[it.id]||'')};
+    var dT=function(it){var lb=it.ref&&LBI[akey(it)];if(lb===0)return String(it.title).replace(/\s*\d+\s*차$/,'');if(lb)return String(it.title).replace(/\s*\d+\s*차$/,'')+' '+lb+'차';return it.title+(NTH[it.id]||'')};
     lanes+='<div class="slane'+(two?' two':'')+'" data-srow="'+r.id+'" style="--sw:'+SW+'px;width:'+(span*SW)+'px">';
     if(P)visSplit(P.segs,EXS).forEach(function(g){if(g.cal+g.len<=lo||g.cal>=hi)return;var past=g.cal+g.len<=now;
       if(g.exam&&g.exam.vac)return;
