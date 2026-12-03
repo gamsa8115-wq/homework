@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>교재비 v45</title>
+<title>교재비 v46</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
 /* 숙제관리 앱(index.html)과 같은 디자인 — 색·글꼴·버튼·표 모양을 그대로 맞춤 */
@@ -111,6 +111,7 @@ body.embed .top h1,body.embed .top .sub{display:none}body.embed .top{padding-top
    · 예전 자료(숙제앱 지난 배부 + 통통통 판매내역)는 '같거나 비슷한 교재를 예전에 받은 적 있음' 확인창으로만 쓴다
    · 두 번 배부는 표시만 하고 목록에 넣는다
    · 목록 확정 → A4 인쇄 (종이 보면서 통통통에 입력)
+   v46: ① 선청구도 학생마다 체크 — 체크 풀고 확정하면 다음 달 선청구로 미룸 (배부 짝은 원래 달부터)
    v45: 통통통 새 교재명 '(N) 숙제앱 교재명' 읽기 — (N)을 떼고 같은 이름으로 짝, 예전 이름도 계속 짝
    v44: 🔍 확인 목록에 '📂 통통통 입력 확인' — 판매내역을 올리면 25일 청구 목록과 비교 (❌ 통통통에 없음 / ⚠ 통통통에만 있음)
    v43: 25일 청구에 📅 배부일별 보기 (날짜마다 그날 배부한 교재, '이 날 모두 선택/해제')
@@ -145,7 +146,7 @@ body.embed .top h1,body.embed .top .sub{display:none}body.embed .top{padding-top
    v14: 같은 반·같은 교재끼리 묶어 인쇄 (교재별 인쇄)
    v13: 2판으로 다시 만듦 (연결표·통통통 엑셀·가격·선생님 구분 없앰, 확인창, 인쇄)
    ══════════════════════════════════════════════════════════════ */
-const VER = 'v45';
+const VER = 'v46';
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAh3zMoepbA38yFFEDQ210XWveBdf2HDN8",
   authDomain: "sotong-academy.firebaseapp.com",
@@ -199,7 +200,7 @@ const byGN = (a, b) => (a.group || '').localeCompare(b.group || '', 'ko') || (a.
 const kTag = k => `<span class="k ${k}">${KIND[k] || k}</span>`;
 const stamp = () => ({ at: nowStr() });
 const atTxt = o => o && o.at ? esc(String(o.at).slice(5)) : '';
-const UI = { tab: 'pre', pM: '', pG: '', pKind: 'main', pBook: '', month: defaultMonth(), group: '', kind: '', fStu: '', fBook: '', unsel: new Set(), hMonth: '', sid: '', dlgShown: false,
+const UI = { unselPre: new Set(), tab: 'pre', pM: '', pG: '', pKind: 'main', pBook: '', month: defaultMonth(), group: '', kind: '', fStu: '', fBook: '', unsel: new Set(), hMonth: '', sid: '', dlgShown: false,
   view: (() => { try { return localStorage.getItem('fee_view') || 'stu'; } catch (e) { return 'stu'; } })(),
   legendOpen: (() => { try { return !!localStorage.getItem('fee_legend'); } catch (e) { return false; } })() };
 const startFrom = () => (F.settings && F.settings.startFrom) || DEFAULT_START;
@@ -515,7 +516,7 @@ function preM() {
     const st = studentById(sid); if (!st) return;
     L.sort((a, b) => a.month.localeCompare(b.month) || String(a.at).localeCompare(String(b.at)));
     feeLogOf(st).slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(f => {
-      const p = L.find(p => !used.has(p.id) && String(p.bookId) === String(f.bookId) && f.date >= preFrom(p.month));
+      const p = L.find(p => !used.has(p.id) && String(p.bookId) === String(f.bookId) && f.date >= preFrom(p.giveFrom || p.month));   // 미룬 선청구는 원래 달 배부부터 짝
       if (p) { used.add(p.id); byFee.set(`f:${st.id}:${f.id}`, p); p.given = f.date; }
     });
   });
@@ -574,7 +575,7 @@ function confirmPre(M) {
 function preRows(M, grp) {
   const conf = F.preConf[M];
   return preOf(M).filter(p => !p.cancel).map(p => { const st = studentById(p.sid) || { name: '(지운 학생)', group: '' }, b = bookById(p.bookId);
-    return { key: p.id, sid: p.sid, student: st.name, group: st.group || '', kind: p.kind || kindOf(b, p.name), bookId: p.bookId, name: (b && b.name) || p.name, date: '', cohort: '', flags: conf && String(p.at) > String(conf.at) ? '확정 후 추가' : '' }; })
+    return { key: p.id, sid: p.sid, student: st.name, group: st.group || '', kind: p.kind || kindOf(b, p.name), bookId: p.bookId, name: (b && b.name) || p.name, date: '', cohort: '', flags: [p.movedFrom ? `${mL(p.movedFrom)} 청구에서 미룸` : '', conf && String(p.at) > String(conf.at) ? '확정 후 추가' : ''].filter(Boolean).join(' · ') }; })
     .filter(r => !grp || r.group === grp)
     .sort((a, b) => byGN({ group: a.group, name: a.student }, { group: b.group, name: b.student }) || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
 }
@@ -632,11 +633,12 @@ function rPre(r) {
 
 function preSecHtml(M) {
   const N = monthAdd(M, 1), rows = preRows(N, UI.group), pc = F.preConf[N];
-  const by = new Map(); rows.forEach(r => { const k = r.group; if (!by.has(k)) by.set(k, new Map()); const m = by.get(k); if (!m.has(r.name)) m.set(r.name, { kind: r.kind, st: [], add: 0 }); const x = m.get(r.name); x.st.push(r.student); if (r.flags) x.add++; });
-  return `<div class="gh" style="font-size:.95rem">${secPre(M)} <span class="mu" style="font-weight:500">${mL(N)}에 줄 교재 · ${rows.length}권</span>${UI.group ? ` <span class="pill w">${esc(UI.group)}만 보는 중 · 전체 ${preRows(N).length}권</span>` : ''}
+  const by = new Map(); rows.forEach(r => { const k = r.group; if (!by.has(k)) by.set(k, new Map()); const m = by.get(k); if (!m.has(r.name)) m.set(r.name, { kind: r.kind, st: [], add: 0 }); const x = m.get(r.name); x.st.push(r); if (r.flags) x.add++; });
+  const nOff = rows.filter(r => UI.unselPre.has(r.key)).length;
+  return `<div class="gh" style="font-size:.95rem">${secPre(M)} <span class="mu" style="font-weight:500">${mL(N)}에 줄 교재 · ${rows.length - nOff}권${nOff ? ` (체크 푼 ${nOff}권 → ${mL(monthAdd(N, 1))} 선청구로 미룸)` : ''}</span>${UI.group ? ` <span class="pill w">${esc(UI.group)}만 보는 중 · 전체 ${preRows(N).length}권</span>` : ''}
       ${pc ? `<span class="pill ok">확정 ${esc(String(pc.at).slice(5))}</span>` : ''} <button class="lk" onclick="UI.pM='${N}';UI.pG=UI.group;go('pre')">📝 선청구에서 넣고 고치기 →</button></div>
     ${rows.length ? `<div class="card"><table class="fee-t">${[...by].map(([g, m]) => `<tr class="fee-sh"><td colspan="3"><b>${esc(g || '반 없음')}</b> <span class="mu">${[...m.values()].reduce((a, x) => a + x.st.length, 0)}권</span></td></tr>
-      ${[...m].map(([n, x]) => `<tr><td style="width:240px">${kTag(x.kind)}${esc(n)}</td><td class="nw" style="width:50px">${x.st.length}명</td><td class="mu">${x.st.map(esc).join(', ')}${x.add ? ` <span class="pill w">확정 후 추가 ${x.add}</span>` : ''}</td></tr>`).join('')}`).join('')}</table></div>`
+      ${[...m].map(([n, x]) => `<tr><td style="width:240px">${kTag(x.kind)}${esc(n)}</td><td class="nw" style="width:50px">${x.st.filter(r => !UI.unselPre.has(r.key)).length}명</td><td>${x.st.map(r => `<label class="nw" style="margin-right:.7rem;cursor:pointer"><input type="checkbox" ${UI.unselPre.has(r.key) ? '' : 'checked'} onchange="selPre('${r.key}',this.checked)"> ${esc(r.student)}${r.flags ? ` <span class="pill w">${esc(r.flags)}</span>` : ''}</label>`).join('')}</td></tr>`).join('')}`).join('')}</table></div>`
       : `<div class="card"><div class="empty">아직 ${mL(N)} 선청구가 없어요 — <button class="lk" onclick="UI.pM='${N}';UI.pG=UI.group;go('pre')">📝 선청구에서 넣기</button></div></div>`}`;
 }
 
@@ -676,7 +678,7 @@ function rBill(r) {
   show = show.map(x => ({ ...x, list: x.list.filter(i => fPass(x.st, i)) })).filter(x => x.list.length);
   const openAll = show.flatMap(x => x.list.filter(i => i.state === 'open'));
   const pick = openAll.filter(i => selectable(i) && !UI.unsel.has(i.key));
-  const canB = pick.length || preRows(monthAdd(M, 1), UI.group).length;
+  const canB = pick.length || preRows(monthAdd(M, 1), UI.group).length;   // 선청구를 모두 풀어도 확정(미루기)할 수 있게
   const nNeed = openAll.filter(i => i.need).length, nLate = openAll.filter(i => i.late && !i.deferred).length, nHold = openAll.filter(i => i.holdNow).length, nDef = openAll.filter(i => i.deferred).length, nDup = openAll.filter(i => i.dup).length;
   let warn = '';
   // ★ v24 이번 기간 배부인데 목록에 안 나오는 것 — 왜 빠졌는지 보여 줌
@@ -711,7 +713,7 @@ function rBill(r) {
     ${preSecHtml(M)}
     <div class="gh" style="font-size:.95rem">② 추가 청구 <span class="mu" style="font-weight:500">${md(P.from)} ~ ${md(P.to)} 배부 중 청구 안 된 것</span></div>
     ${show.length ? html : `<div class="card"><div class="empty">② 추가 청구할 교재가 없어요${inP.length ? `<br><span class="mu">이 기간 배부 ${inP.length}권 — 예전 화면 청구 완료 ${nLeg.length} · 목록 확정 ${nLst} · 목록에서 뺌 ${nSk}${inP.length - nLeg.length - nLst - nSk > 0 ? ` · 그 밖 ${inP.length - nLeg.length - nLst - nSk}` : ''}</span>` : ''}</div></div>`}
-    <div class="foot"><span><b>${secPre(M)} ${preRows(monthAdd(M, 1), UI.group).length}권 + ② 추가 ${pick.length}권</b>${nNeed ? `<span class="mu"> · 확인 전 ${nNeed}건 빠짐</span>` : ''}${nDup ? `<span class="mu"> · ⚠ ${nDup}건 포함</span>` : ''}${UI.group || (UI.view === 'stu' ? UI.fStu : UI.fBook) ? '<span class="pill w" style="margin-left:.3rem">일부만 보는 중 — 확정은 전체 반에서</span>' : ''}</span>
+    <div class="foot"><span><b>${secPre(M)} ${preRows(monthAdd(M, 1), UI.group).filter(r => !UI.unselPre.has(r.key)).length}권 + ② 추가 ${pick.length}권</b>${nNeed ? `<span class="mu"> · 확인 전 ${nNeed}건 빠짐</span>` : ''}${nDup ? `<span class="mu"> · ⚠ ${nDup}건 포함</span>` : ''}${UI.group || (UI.view === 'stu' ? UI.fStu : UI.fBook) ? '<span class="pill w" style="margin-left:.3rem">일부만 보는 중 — 확정은 전체 반에서</span>' : ''}</span>
       <span style="flex:1"></span>
       <button class="lk" onclick="go('check')">📂 통통통 자료로 확인</button>
       <button class="lk" onclick="selAll(true)">모두 선택</button><button class="lk" onclick="selAll(false)">모두 해제</button>
@@ -818,24 +820,27 @@ function pickedRows() {
 }
 /* ★ v37 25일 청구 = ① 다음 달 선청구 + ② 이번 기간 추가 청구 — 한 번에 확정·인쇄 */
 const secPre = M => `① ${mL(monthAdd(M, 1))} 선청구`, SEC_ADD = '② 추가 청구';
+function selPre(id, on) { on ? UI.unselPre.delete(id) : UI.unselPre.add(id); render(); }
 function billRows(M) {   // 인쇄·확정용: ① 선청구(확정 전 것 + 확정 후 추가) + ② 고른 추가 청구
-  const pre = preRows(monthAdd(M, 1), UI.group).map(r => ({ ...r, sec: secPre(M) }));
+  const pre = preRows(monthAdd(M, 1), UI.group).filter(r => !UI.unselPre.has(r.key)).map(r => ({ ...r, sec: secPre(M) }));
   const add = pickedRows().map(r => ({ ...r, sec: SEC_ADD }));
   return pre.concat(add);
 }
 const billTitle = M => ({ title: `${mLY(M)} 25일 청구`, sub: `${secPre(M)} + ${SEC_ADD} (${period(M).from.slice(5).replace('-', '/')} ~ ${period(M).to.slice(5).replace('-', '/')} 배부)` });
 function confirmList() {
-  const M = UI.month, add = pickedRows(), pre = preOf(monthAdd(M, 1)).filter(p => !p.cancel), pc = F.preConf[monthAdd(M, 1)];
+  const M = UI.month, N = monthAdd(M, 1), add = pickedRows(), pre0 = preOf(N).filter(p => !p.cancel), pc = F.preConf[N];
+  const preOff = pre0.filter(p => UI.unselPre.has(p.id)), pre = pre0.filter(p => !UI.unselPre.has(p.id));   // 체크 푼 선청구 → 다음 달 선청구로
   const left = analyzeAll(M).flatMap(x => x.items.filter(i => selectable(i) && UI.unsel.has(i.key)));   // 체크 안 한 것 → 다음 달로
-  if (!add.length && !pre.length) return;
+  if (!add.length && !pre.length && !preOff.length) return;
   const preNew = pc ? pre.filter(p => String(p.at) > String(pc.at)).length : pre.length;
-  if (!confirm(`${mLY(M)} 25일 청구를 확정할까요?\n\n${secPre(M)}: ${pre.length}권${pc && preNew ? ` (그중 새로 넣은 것 ${preNew}권)` : ''}\n${SEC_ADD}: ${add.length}권${left.length ? `\n체크 안 한 ${left.length}권 → ${mL(monthAdd(M, 1))} 청구로 미룸` : ''}\n\n확정하면 ✅ 표시가 붙고, 인쇄 창이 열려요.`)) return;
+  if (!confirm(`${mLY(M)} 25일 청구를 확정할까요?\n\n${secPre(M)}: ${pre.length}권${pc && preNew ? ` (그중 새로 넣은 것 ${preNew}권)` : ''}\n${preOff.length ? `\n체크 안 한 선청구 ${preOff.length}권 → ${mL(monthAdd(N, 1))} 선청구로 미룸 (${mL(monthAdd(M, 1))} 25일에 청구)` : ''}\n${SEC_ADD}: ${add.length}권${left.length ? `\n체크 안 한 ${left.length}권 → ${mL(monthAdd(M, 1))} 청구로 미룸` : ''}\n\n확정하면 ✅ 표시가 붙고, 인쇄 창이 열려요.`)) return;
   const ch = {};
   if (add.length) { const id = nid(); ch[`bills/${id}`] = { id, month: M, ...stamp(), items: add }; add.forEach(r => { ch[`billed/${r.key}`] = id; }); }
-  if (pre.length) ch[`preConf/${monthAdd(M, 1)}`] = { at: nowStr(), n: pre.length, by: M };
+  preOff.forEach(p => { const { id, month, ...rest } = p; ch[`pre/${N}/${id}`] = null; ch[`pre/${monthAdd(N, 1)}/${id}`] = { ...rest, giveFrom: p.giveFrom || N, movedFrom: N }; });
+  if (pre.length) ch[`preConf/${N}`] = { at: nowStr(), n: pre.length, by: M };
   left.forEach(i => { ch[`defer/${i.key}`] = { from: M, at: nowStr() }; });
   const rows = billRows(M);
-  UI.unsel.clear(); write(ch);
+  UI.unsel.clear(); UI.unselPre.clear(); write(ch);
   printRows(rows, M, '확정', UI.view === 'book' ? 'book' : 'stu', billTitle(M));
   toast(`✅ ${mL(M)} 25일 청구를 확정했어요`);
 }
