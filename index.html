@@ -6728,23 +6728,29 @@ async function rqImportFile(file) {
     rqImportRender();
   } catch (e) { if (body) body.innerHTML = `<div style="color:#b42318;font-size:.82rem">⚠ ${escHtml(e.message || e)}</div>`; }
 }
-function _rqImpPlan() {
+function _rqImpPlan(imp, grpArg) {
+  imp = imp || _rqImp;
   const out = { add: [], dup: 0, blank: 0, noSt: new Set(), noTest: 0 };
-  if (!_rqImp) return out;
+  if (!imp) return out;
   const tests = rqTests();
   const byName = new Map(); S.students.forEach(s => { if (s) { const k = _normName(s.name); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(s); } });
-  const grp = window._rqGroup || '';
+  const grp = grpArg != null ? grpArg : (window._rqGroup || '');
   const seen = new Set();
-  _rqImp.rows.forEach(r => {
+  imp.rows.forEach(r => {
     const set = String(r['세트명'] || '').trim(); if (!set || set.includes('누적오답')) return;
-    const mv = _rqImp.map[set];
+    const mv = imp.map[set];
     const t = mv === 'new' ? { id: 'new:' + set, name: set, pass: 90, _new: true } : tests.find(x => x.id === Number(mv || 0));
     if (!t) { out.noTest++; return; }
     const raw = r['테스트 최고'] ?? r['테스트최고'] ?? r['테스트 (최고점)'];
     const sc = raw == null || String(raw).trim() === '' || raw === '-' ? NaN : Number(String(raw).replace(/[^\d.]/g, ''));
     if (isNaN(sc) || String(raw).trim() === '') { out.blank++; return; }
     const nm = String(r['학생이름'] || '').trim(); if (!nm) return;
-    let cands = byName.get(_normName(nm)) || [];
+    if (typeof _isExcludedReportName === 'function' && _isExcludedReportName(nm)) return;
+    // ★ v589 클래스카드 아이디 → 이름 → 예전 이름 순으로 찾기 (전체 점수 가져오기와 같게)
+    const rid = String(r['아이디'] || '').trim();
+    const byId = rid ? S.students.filter(s => s && s.classcardId && s.classcardId === rid) : [];
+    let cands = byId.length === 1 ? byId : (byName.get(_normName(nm)) || []);
+    if (!cands.length) cands = S.students.filter(s => s && (s.oldNames || []).some(n => _normName(n) === _normName(nm)));
     if (cands.length > 1 && grp) cands = cands.filter(s => s.group === grp);
     if (cands.length !== 1) { out.noSt.add(nm + (cands.length > 1 ? ' (같은 이름 여럿)' : '')); return; }
     const st = cands[0];
@@ -6792,8 +6798,15 @@ function _rqIgnored() { try { return new Set(JSON.parse(localStorage.getItem('hw
 function _rqSaveIgnored(set) { try { localStorage.setItem('hw_rq_ignore', JSON.stringify([...set])); } catch (e) {} }
 function rqImportApply() {
   if (!_rqImp) return;
-  { const ign = _rqIgnored(); _rqImp.sets.forEach(x => { if (!_rqImp.map[x.name]) ign.add(x.name); else ign.delete(x.name); }); _rqSaveIgnored(ign); }
-  const p = _rqImpPlan(); if (!p.add.length) return;
+  const r = _rqImpCommit(_rqImp, window._rqGroup || ''); if (!r) return;
+  save(); rqImportClose(); renderReqPage();
+  toast(`📥 클래스카드 점수 ${r.n}건을 기록했어요${r.m ? ` · 새 테스트 ${r.m}개 추가` : ''}`);
+}
+/* ★ v589 필수 테스트 점수 기록 (필수 테스트 화면 · 전체 점수 가져오기 공통) — 저장(save)은 부르는 쪽에서 */
+function _rqImpCommit(imp, grp) {
+  { const ign = _rqIgnored(); imp.sets.forEach(x => { if (!imp.map[x.name]) ign.add(x.name); else ign.delete(x.name); }); _rqSaveIgnored(ign); }
+  const _rqImp = imp;
+  const p = _rqImpPlan(imp, grp); if (!p.add.length) return null;
   // ★ v439 '새 테스트로' 고른 세트는 세트 이름 그대로 테스트를 만든다 (세트 이름 번호순)
   const made = {};
   Object.keys(_rqImp.map).filter(k => _rqImp.map[k] === 'new').sort((a, b) => a.replace(/\s+/g, '').localeCompare(b.replace(/\s+/g, ''), 'ko', { numeric: true }))
@@ -6803,8 +6816,7 @@ function rqImportApply() {
   const tests = rqTests();
   Object.entries(_rqImp.map).forEach(([set, tid]) => { const t = tests.find(x => String(x.id) === String(tid)); if (!t) return;
     if (!Array.isArray(t.ccSets)) t.ccSets = []; if (!t.ccSets.includes(set)) t.ccSets.push(set); });
-  save(); const n = p.add.length, m = Object.keys(made).length; rqImportClose(); renderReqPage();
-  toast(`📥 클래스카드 점수 ${n}건을 기록했어요${m ? ` · 새 테스트 ${m}개 추가` : ''}`);
+  return { n: p.add.length, m: Object.keys(made).length };
 }
 
 /* ★ v439 클래스카드 세트 목록 붙여넣기 → 테스트로 한꺼번에 추가 (세트 이름 = 테스트 이름, 가져오기 때 자동 연결) */
@@ -12258,6 +12270,7 @@ let _bulkRows = null;        // 업로드된 엑셀의 원본 행들
 let _bulkClasses = [];       // 고유 클래스명별 요약 {name, count, samples:[{setName, studyDate}], rows:[...]}
 let _bulkDraftMap = {};      // 편집 중인 매핑 (className → {mode, bookId}) — ★ v187: 회차 추출 규칙은 book.vocaExtractRule에 저장
 let _bulkPreview = null;     // 미리보기 결과
+let _bulkReq = null;         // ★ v589 필수 테스트 반 행 — 필수 테스트 기록으로 보냄 { rows, sets, map, auto, cls }
 let _bulkOverwriteMode = 'skip'; // ★ 'skip' | 'overwrite' — 재렌더링해도 유지되도록 DOM이 아닌 변수로 관리
 
 function openBulkImport() {
@@ -12267,7 +12280,7 @@ function openBulkImport() {
   }
   const old = document.getElementById('bulk-import-modal');
   if (old) old.remove();
-  _bulkRows = null; _bulkClasses = []; _bulkDraftMap = {}; _bulkPreview = null; _bulkOverwriteMode = 'skip';
+  _bulkRows = null; _bulkClasses = []; _bulkDraftMap = {}; _bulkPreview = null; _bulkOverwriteMode = 'skip'; _bulkReq = null;
 
   const modal = document.createElement('div');
   modal.id = 'bulk-import-modal';
@@ -12295,7 +12308,7 @@ function openBulkImport() {
 function _closeBulkImport() {
   const modal = document.getElementById('bulk-import-modal');
   if (modal) modal.remove();
-  _bulkRows = null; _bulkClasses = []; _bulkDraftMap = {}; _bulkPreview = null;
+  _bulkRows = null; _bulkClasses = []; _bulkDraftMap = {}; _bulkPreview = null; _bulkReq = null;
 }
 
 /* ── ① 파일 업로드 화면 ── */
@@ -12335,9 +12348,12 @@ async function _parseBulkReportFile(file) {
 
   const byClass = new Map();
   let excludedByPrefix = 0;
+  const reqRows = [], reqCls = new Set();
   rows.forEach(r => {
     const cls = String(r['클래스명'] || '').trim();
     if (!cls) return;
+    // ★ v589 필수 테스트 반은 교재에 연결하지 않고 필수 테스트 기록으로 보낸다
+    if (_isReqClass(cls)) { reqRows.push(r); reqCls.add(_classNameKey(cls)); return; }
     // ★ 전체 리포트에는 국어·정규반 등 이 앱에서 관리하지 않는 클래스도 함께 내려온다.
     //   숙제관리에서 쓰는 건 A.(보카) · C.(교재) 뿐이라 그 둘만 남긴다.
     if (!/^[AC]\./.test(cls)) { excludedByPrefix++; return; }
@@ -12352,6 +12368,15 @@ async function _parseBulkReportFile(file) {
     }
   });
   _bulkClasses = [...byClass.values()].sort((a,b) => b.count - a.count);
+  _bulkReq = null;
+  if (reqRows.length) {
+    const sets = new Map();
+    reqRows.forEach(r => { const s = String(r['세트명'] || '').trim(); if (s && !s.includes('누적오답')) sets.set(s, (sets.get(s) || 0) + 1); });
+    _bulkReq = { rows: reqRows, cls: [...reqCls], sets: [...sets.entries()].map(([name, n]) => ({ name, n })), map: {}, auto: new Set() };
+    const nz = x => x.replace(/\s+/g, '');
+    _bulkReq.sets.forEach(x => { _bulkReq.map[x.name] = _rqGuessTest(x.name);
+      if (rqTests().some(t => (t.ccSets || []).includes(x.name) || nz(t.name) === nz(x.name))) _bulkReq.auto.add(x.name); });
+  }
 
   _bulkDraftMap = {};
   _bulkClasses.forEach(c => {
@@ -12532,6 +12557,7 @@ function _renderBulkStep2() {
     <div id="bulk-summary-line" style="background:var(--s2);border-radius:8px;padding:.55rem .8rem;margin-bottom:.7rem;font-size:.76rem">
       총 <b>${_bulkClasses.length}개</b> 클래스 · <span style="color:var(--grn)">연결됨 ${mappedCount}</span> ·
       <span style="color:${pendingCount?'var(--amb)':'var(--mu)'}">미설정 ${pendingCount}</span>
+      ${_bulkReq ? `<div style="margin-top:.3rem;color:#0e7490">📋 <b>${_bulkReq.cls.map(escHtml).join(', ')}</b> ${_bulkReq.rows.length}줄은 교재 연결 없이 <b>필수 테스트 기록</b>으로 가져와요 — 다음 화면에서 확인</div>` : ''}
     </div>
     <input type="text" id="bulk-map-search" placeholder="🔍 클래스명 검색... (예: 5형식, HOME보카)" oninput="_renderBulkClassList()"
       style="width:100%;padding:.5rem .7rem;font-size:.85rem;margin-bottom:.5rem;border:1.5px solid var(--acc);border-radius:6px">
@@ -12846,7 +12872,14 @@ function _parseExcelDate(rawDate) {
     // 엑셀 시리얼 날짜 → JS Date (1899-12-30 기준)
     d = new Date(Math.round((rawDate - 25569) * 86400000));
   } else {
-    d = new Date(String(rawDate).split(' ')[0]);
+    // ★ v589 클래스카드 리포트의 학습일은 '12/3 15:12'처럼 연도가 없다 → 올해로 보고, 오늘보다 뒤면 작년
+    //   (전에는 2001년으로 읽혀 버려지고, 가져온 날 날짜로 들어갔음)
+    const md = String(rawDate).trim().match(/^(\d{1,2})\/(\d{1,2})(?:\s|$)/);
+    if (md) {
+      const t = new Date(getTodayStr() + 'T00:00:00');
+      d = new Date(t.getFullYear(), Number(md[1]) - 1, Number(md[2]));
+      if (d > t) d = new Date(t.getFullYear() - 1, Number(md[1]) - 1, Number(md[2]));
+    } else d = new Date(String(rawDate).split(' ')[0]);
   }
   if (!d || isNaN(d.getTime())) return null;
   const y = d.getFullYear();
@@ -13285,6 +13318,7 @@ function _renderBulkStep3() {
     <div style="background:var(--s2);border-radius:8px;padding:.6rem .8rem;margin-bottom:.8rem;font-size:.8rem;font-weight:700">
       📊 미리보기 결과
     </div>
+    <div id="bulk-req-box">${_bulkReqHtml()}</div>
 
     <div style="margin-bottom:.8rem">
       <label style="display:block;font-size:.78rem;font-weight:600;margin-bottom:.4rem">이미 결과가 입력된 항목</label>
@@ -13354,19 +13388,53 @@ function _renderBulkStep3() {
   $('bulk-import-footer').innerHTML = `
     <button onclick="_closeBulkImport()" class="btn bg bsm" style="font-size:.78rem">취소</button>
     <button onclick="_renderBulkStep2()" class="btn bg bsm" style="font-size:.78rem">← 매핑 다시 보기</button>
-    <button onclick="_applyBulkImport()" class="btn bs bsm"
-      style="font-size:.78rem;background:#059669;color:#fff;border-color:#059669"
-      ${(!out.newAssigns.length && !out.updates.length) ? 'disabled' : ''}>
-      ✅ ${out.newAssigns.length + out.updates.length}건 적용
-    </button>
+    <button id="bulk-apply-btn" onclick="_applyBulkImport()" class="btn bs bsm"
+      style="font-size:.78rem;background:#059669;color:#fff;border-color:#059669"></button>
   `;
+  _bulkApplyBtn();
+}
+/* ★ v589 적용 버튼 — 교재·보카 점수 + 필수 테스트 점수 */
+function _bulkApplyBtn() {
+  const b = $('bulk-apply-btn'), out = _bulkPreview; if (!b || !out) return;
+  const n = out.newAssigns.length + out.updates.length, rq = _bulkReq ? _rqImpPlan(_bulkReq, '').add.length : 0;
+  b.disabled = !(n + rq);
+  b.textContent = `✅ ${n + rq}건 적용`;
+}
+/* ★ v589 미리보기 안의 필수 테스트 칸 — 짝 없는 세트는 여기서 바로 고름 (고른 짝은 기억) */
+function _isReqClass(name) { return /필수\s*테스트/.test(_classNameKey(name)); }
+function _bulkReqPick(i, v) { const x = _bulkReq && _bulkReq._need && _bulkReq._need[i]; if (!x) return; _bulkReq.map[x.name] = v; _bulkReqRerender(); }
+function _bulkReqRerender() { const box = $('bulk-req-box'); if (box) box.innerHTML = _bulkReqHtml(); _bulkApplyBtn(); }
+function _bulkReqHtml() {
+  const R = _bulkReq; if (!R) return '';
+  const tests = rqTests(), ign = _rqIgnored();
+  const auto = R.sets.filter(x => R.auto.has(x.name) && R.map[x.name]);
+  const skip = R.sets.filter(x => !auto.includes(x) && ign.has(x.name) && !R.map[x.name] && !R.showIgn);
+  const need = R.sets.filter(x => !auto.includes(x) && !skip.includes(x));
+  R._need = need;
+  const p = _rqImpPlan(R, '');
+  return `<div style="border:2px solid #0e7490;border-radius:8px;padding:.6rem .75rem;margin-bottom:.8rem;background:rgba(14,116,144,.05);font-size:.76rem">
+    <div style="font-weight:700;font-size:.82rem;margin-bottom:.35rem">📋 필수 테스트 <span style="font-weight:400;font-size:.7rem;color:var(--mu)">${R.cls.map(escHtml).join(', ')} · 필수 테스트 기록으로 들어가요</span></div>
+    ${need.length ? `<div style="font-weight:700;color:#9a3412;margin-bottom:.3rem">짝이 정해지지 않은 세트 ${need.length}개 — 어느 테스트인지 고르세요 <span style="font-weight:400;color:var(--mu)">고른 짝은 기억해요 · 필수 테스트가 아니면 "가져오지 않음"</span></div>
+      <div class="rq-imp-map">${need.map((x, i) => `<label><span title="${escHtml(x.name)}">${escHtml(x.name)} <small class="hb-mu">${x.n}줄</small></span>
+        <select style="width:auto" onchange="_bulkReqPick(${i}, this.value)"><option value="">가져오지 않음</option><option value="new" ${R.map[x.name] === 'new' ? 'selected' : ''}>＋ 이 세트 이름으로 새 테스트 만들기</option>
+        ${tests.map(t => `<option value="${t.id}" ${String(R.map[x.name]) === String(t.id) ? 'selected' : ''}>${escHtml(t.name)}</option>`).join('')}</select></label>`).join('')}</div>
+      ${auto.length ? `<div class="hb-mu" style="margin-top:.3rem">나머지 ${auto.length}개 세트는 자동으로 짝지어졌어요 ✓</div>` : ''}`
+      : `<div style="color:var(--grn)">세트 ${auto.length}개 모두 테스트와 자동으로 짝지어졌어요 ✓</div>`}
+    ${skip.length ? `<div class="hb-mu" style="margin-top:.3rem">필수 테스트가 아닌 세트 ${skip.length}개는 건너뛰어요 (${skip.slice(0, 4).map(x => escHtml(x.name)).join(', ')}${skip.length > 4 ? ' …' : ''}) <button class="rm-link" onclick="_bulkReq.showIgn=true;_bulkReqRerender()">바꾸기</button></div>` : ''}
+    <div style="margin-top:.45rem"><b>${p.add.length}건 새로 기록</b> <span class="rq-passt">통과 ${p.add.filter(x => x.pass).length}</span> · <span class="rq-retryt">재시험 ${p.add.filter(x => !x.pass).length}</span>
+      <span class="hb-mu"> · 이미 가져온 점수 ${p.dup} · 점수 없음 ${p.blank}${p.noTest ? ' · 테스트를 안 고른 세트 ' + p.noTest + '줄' : ''}</span></div>
+    ${p.noSt.size ? `<div style="margin-top:.3rem;color:#b45309">⚠ 앱에서 못 찾은 학생 ${p.noSt.size}명: ${[...p.noSt].slice(0, 12).map(escHtml).join(', ')}${p.noSt.size > 12 ? ' …' : ''} <span class="hb-mu">(이 학생은 필수 테스트 화면에서 반을 고르고 가져오세요)</span></div>` : ''}
+    ${p.add.length ? `<details style="margin-top:.3rem"><summary class="hb-mu" style="cursor:pointer">새로 기록할 점수 보기</summary><div class="rq-imp-list">${p.add.slice(0, 80).map(x => `<span class="rq-at ${x.pass ? 'p' : 'r'}">${escHtml(x.st.name)} · ${escHtml(x.t.name)} ${x.s}점 <small>${_rmMD(x.d)}</small></span>`).join('')}${p.add.length > 80 ? `<span class="hb-mu">… 외 ${p.add.length - 80}건</span>` : ''}</div></details>` : ''}
+  </div>`;
 }
 
 /* ── ④ 실제 적용 ── */
 function _applyBulkImport() {
   const out = _bulkPreview;
   if (!out) return;
-  if (!confirm(`총 ${out.newAssigns.length + out.updates.length}건을 실제로 반영하시겠습니까?`)) return;
+  const rqN = _bulkReq ? _rqImpPlan(_bulkReq, '').add.length : 0;
+  if (!confirm(`총 ${out.newAssigns.length + out.updates.length + rqN}건을 실제로 반영하시겠습니까?${rqN ? `\n(필수 테스트 ${rqN}건 포함)` : ''}`)) return;
+  const rqR = rqN ? _rqImpCommit(_bulkReq, '') : null;   // ★ v589 필수 테스트 기록
 
   out.updates.forEach(u => {
     const a = S.assigns.find(x => x.id === u.assignId);
@@ -13409,7 +13477,8 @@ function _applyBulkImport() {
   if ($('p-history')?.classList.contains('active')) renderHistory();
   if ($('p-board')?.classList.contains('active')) { try { renderBoardPage(); } catch (e) {} }   // ★ v576 상황판에서 가져와도 바로 반영
   try { updateSidebar(); } catch (e) {}
-  toast(`✅ 전체 리포트 반영 완료 — 신규 ${out.newAssigns.length}건 · 업데이트 ${out.updates.length}건`);
+  if (rqR && $('p-req')?.classList.contains('active')) { try { renderReqPage(); } catch (e) {} }
+  toast(`✅ 전체 리포트 반영 완료 — 신규 ${out.newAssigns.length}건 · 업데이트 ${out.updates.length}건${rqR ? ` · 필수 테스트 ${rqR.n}건${rqR.m ? ` (새 테스트 ${rqR.m}개)` : ''}` : ''}`);
   _closeBulkImport();
 }
 
