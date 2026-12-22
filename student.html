@@ -927,9 +927,11 @@ function renderReqTests(student, reqTests) {
   const st = t => {
     const l = ((student.reqTest || {})['t' + t.id] || []).filter(Boolean);
     if (!l.length) return { k: 'none' };
-    const last = [...l].sort((a, b) => (a.d || '').localeCompare(b.d || ''))[l.length - 1];
+    // ★ v374 통과 고정 — 한 번이라도 통과하면 계속 통과 (숙제앱 v590과 같게)
+    const srt = [...l].sort((a, b) => (a.d || '').localeCompare(b.d || ''));
     const pass = t.pass != null && t.pass !== '' ? Number(t.pass) : 90;
-    return { k: last.pre || Number(last.s) >= pass ? 'pass' : 'retry', s: last.pre ? null : Number(last.s), d: last.d, pre: !!last.pre, n: l.length };
+    const hit = srt.find(a => a.pre || Number(a.s) >= pass), last = hit || srt[srt.length - 1];
+    return { k: hit ? 'pass' : 'retry', s: last.pre ? null : Number(last.s), d: last.d, pre: !!last.pre, n: l.length };
   };
   const rs = tests.map(t => ({ t, r: st(t) }));
   const cnt = { pass: 0, retry: 0, none: 0 };
@@ -1348,7 +1350,7 @@ function renderMainView(student, assigns, vacations, books, reqTests, pauses) {
 // 초기화 + Firebase 데이터 로드
 // ══════════════════════════════════════════════════════════
 // ★ 새 버전을 올릴 때 이 값을 함께 올린다 — 화면 맨 아래에 표시된다
-const APP_VERSION = 'v373';
+const APP_VERSION = 'v374';
 
 async function main() {
   const key = getAccessKey();
