@@ -440,6 +440,11 @@ details[open] > summary .s-rq-arrow { transform:rotate(90deg); }
 .s-rq-done > summary::-webkit-details-marker { display:none; }
 .s-rq-all { text-align:center; font-size:.82rem; font-weight:700; color:#1a7f3c; padding:.8rem; background:#e7f6ec; border-radius:10px; }
 
+/* ★ v375 필수 테스트 연습 숙제 */
+.s-ph-tag { display:inline-block; font-size:.68rem; font-weight:800; padding:.08rem .45rem; border-radius:5px; background:#e6f1fb; color:#0c447c; }
+.s-ph-tag.done { background:#e7f6ec; color:#1a7f3c; }
+.s-ph-done .s-rq-name { color:#9aa0a6; font-weight:600; }
+
 /* ★ v364 필수 테스트 접기 */
 .s-rq-fold > summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:.5rem;
   padding:.62rem .85rem; border:1.5px solid #e5e7eb; border-radius:10px; background:#fff; font-size:.8rem; font-weight:700; color:#374151; }
@@ -921,6 +926,27 @@ function todoFirstName(todo) {
    - 가운데: 아직 남은 테스트만 한 줄씩 (선생님이 정한 순서 그대로)
    - 06-1, 06-2처럼 같은 번호 테스트는 한 줄로 묶고, 누르면 세부 점수가 펼쳐진다
    - 아래: 다 통과한 테스트는 「통과한 테스트 n개」 안에 접어 둔다 */
+/* ★ v375 필수 테스트 연습 숙제 — 선생님이 숙제앱 [연습] 화면에서 준 것 (st.rqPHw).
+   완료 = practice 반 연습 최고점 100점 · test 반에서 통과한 테스트는 보여 주지 않음 · 기한 없음 */
+function renderReqPractice(student, reqTests) {
+  const hw = student.rqPHw || {}, pr = student.rqPrac || {};
+  const tests = (reqTests || []).filter(t => t && t.id != null && hw['t' + t.id]).sort((a, b) => (a.order || 0) - (b.order || 0) || a.id - b.id);
+  if (!tests.length) return '';
+  const passed = t => { const l = ((student.reqTest || {})['t' + t.id] || []).filter(Boolean); const p = t.pass != null && t.pass !== '' ? Number(t.pass) : 90;
+    return l.some(a => a.pre || Number(a.s) >= p); };
+  const items = tests.filter(t => !passed(t)).map(t => { const v = pr['t' + t.id]; return { t, s: v ? Number(v.s) : null, done: !!v && Number(v.s) >= 100 }; });
+  if (!items.length) return '';
+  items.sort((a, b) => (a.done - b.done));
+  const todo = items.filter(x => !x.done).length;
+  return `<div class="s-section">
+    <div class="s-section-title"><div class="s-section-title-left"><span>📝 필수 테스트 연습</span></div>
+      <span class="s-section-count">${todo ? `해야 할 연습 ${todo}개` : '모두 완료'}</span></div>
+    <div class="s-rq-sum" style="font-size:.74rem;color:#6b7280;font-weight:600">practice 반에서 연습해서 <b style="color:#1a1a18">100점</b>을 만들면 완료예요</div>
+    <div class="s-rq-list">${items.map(x => `<div class="s-rq-row ${x.done ? 'k-pass s-ph-done' : 'k-retry'}">
+      <span class="s-rq-dot"></span><span class="s-rq-name">${escHtml(x.t.name)}</span>
+      <span class="s-rq-st">${x.s != null ? `<small style="display:inline;margin-right:.35rem">최고 ${x.s}</small>` : ''}<span class="s-ph-tag ${x.done ? 'done' : ''}">${x.done ? '완료' : '해야 함'}</span></span></div>`).join('')}</div>
+  </div>`;
+}
 function renderReqTests(student, reqTests) {
   const tests = (reqTests || []).filter(t => t && t.id != null).sort((a, b) => (a.order || 0) - (b.order || 0) || a.id - b.id);
   if (!tests.length) return '';
@@ -1315,6 +1341,7 @@ function renderMainView(student, assigns, vacations, books, reqTests, pauses) {
     </div>
     ` : ''}
 
+    ${renderReqPractice(student, reqTests)}
     ${renderReqTests(student, reqTests)}
 
     ${SHOW_RECENT && recentDone.length > 0 ? `
@@ -1350,7 +1377,7 @@ function renderMainView(student, assigns, vacations, books, reqTests, pauses) {
 // 초기화 + Firebase 데이터 로드
 // ══════════════════════════════════════════════════════════
 // ★ 새 버전을 올릴 때 이 값을 함께 올린다 — 화면 맨 아래에 표시된다
-const APP_VERSION = 'v374';
+const APP_VERSION = 'v375';
 
 async function main() {
   const key = getAccessKey();
