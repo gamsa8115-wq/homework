@@ -932,7 +932,7 @@ function renderReqPractice(student, reqTests) {
   const hw = student.rqPHw || {}, pr = student.rqPrac || {};
   const tests = (reqTests || []).filter(t => t && t.id != null && hw['t' + t.id]).sort((a, b) => (a.order || 0) - (b.order || 0) || a.id - b.id);
   if (!tests.length) return '';
-  const passed = t => { const l = ((student.reqTest || {})['t' + t.id] || []).filter(Boolean); const p = t.pass != null && t.pass !== '' ? Number(t.pass) : 90;
+  const passed = t => { const l = ((student.reqTest || {})['t' + t.id] || []).filter(Boolean); const p = t.pass != null && t.pass !== '' ? Number(t.pass) : 95;
     return l.some(a => a.pre || Number(a.s) >= p); };
   const items = tests.filter(t => !passed(t)).map(t => { const v = pr['t' + t.id]; return { t, s: v ? Number(v.s) : null, done: !!v && Number(v.s) >= 100 }; });
   if (!items.length) return '';
@@ -955,7 +955,7 @@ function renderReqTests(student, reqTests) {
     if (!l.length) return { k: 'none' };
     // ★ v374 통과 고정 — 한 번이라도 통과하면 계속 통과 (숙제앱 v590과 같게)
     const srt = [...l].sort((a, b) => (a.d || '').localeCompare(b.d || ''));
-    const pass = t.pass != null && t.pass !== '' ? Number(t.pass) : 90;
+    const pass = t.pass != null && t.pass !== '' ? Number(t.pass) : 95;
     const hit = srt.find(a => a.pre || Number(a.s) >= pass), last = hit || srt[srt.length - 1];
     return { k: hit ? 'pass' : 'retry', s: last.pre ? null : Number(last.s), d: last.d, pre: !!last.pre, n: l.length };
   };
@@ -1377,7 +1377,7 @@ function renderMainView(student, assigns, vacations, books, reqTests, pauses) {
 // 초기화 + Firebase 데이터 로드
 // ══════════════════════════════════════════════════════════
 // ★ 새 버전을 올릴 때 이 값을 함께 올린다 — 화면 맨 아래에 표시된다
-const APP_VERSION = 'v375';
+const APP_VERSION = 'v376';
 
 async function main() {
   const key = getAccessKey();
