@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>학원 로드맵 기간표 v137</title>
+<title>학원 로드맵 기간표 v139</title>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <style id="app-style">
@@ -237,6 +237,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 #toast.on{opacity:1}
 .help{font-size:12px;color:var(--sub);padding:0 14px 8px;background:#fff}
 @media (max-width:700px){.top h1{width:100%}.help{display:none}}
+.hbox{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}.hbh{font-size:12px;font-weight:800;color:#4a5560;margin-bottom:4px}.hbr{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:start;padding:5px 0;border-top:1px solid #eef0f3}.hbl{font-size:11.5px;font-weight:800;color:#4a5560;padding-top:2px}.hbc{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.hc{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;background:#E1F5EE;color:#085041}.hc.j{background:#eceff3;color:#4a5560}.hc.sm{font-size:10px;padding:0 7px;font-weight:600}.har{color:#b8c0c8;font-size:11px}/* v139 */
 </style>
 </head>
 <body>
@@ -260,7 +261,7 @@ var FIREBASE_CONFIG = {           // 숙제관리 앱과 같은 Firebase 프로�
 var DB_PATH = 'roadmap_planner_v1';      // 이 프로그램 전용 저장 위치 — ⚠️ homework_v4(숙제관리), academy 와 절대 겹치지 않게
 var FB_APP_NAME = 'roadmap_planner';     // 별도 앱 인스턴스 이름 (다른 프로그램과 섞이지 않게)
 /* ★ 버전 — 고칠 때마다 숫자를 올리면 화면 왼쪽 위에 표시돼요 */
-var RM_VERSION = 'v137'; try{document.title='학원 로드맵 기간표 '+RM_VERSION}catch(e){}
+var RM_VERSION = 'v139'; try{document.title='학원 로드맵 기간표 '+RM_VERSION}catch(e){}
 var RM_DATE = '2026-12-04';
 var DEFAULT_LIB = [{"id": "L000", "cat": "main", "name": "Alphabet 1", "dur": "4주"}, {"id": "L001", "cat": "main", "name": "Alphabet 2", "dur": "4주"}, {"id": "L002", "cat": "main", "name": "Phonics 1", "dur": "5주"}, {"id": "L003", "cat": "main", "name": "Phonics 2", "dur": "5주"}, {"id": "L004", "cat": "main", "name": "Phonics 3", "dur": "5주"}, {"id": "L005", "cat": "main", "name": "Phonics 4", "dur": "5주"}, {"id": "L006", "cat": "main", "name": "Phonics 5", "dur": "5주"}, {"id": "L007", "cat": "main", "name": "Phonics 6", "dur": "5주"}, {"id": "L008", "cat": "main", "name": "Reading 1", "dur": "5주"}, {"id": "L009", "cat": "main", "name": "Reading 2", "dur": "5주"}, {"id": "L010", "cat": "main", "name": "Reading 3", "dur": "5주"}, {"id": "L011", "cat": "main", "name": "Reading 4", "dur": "5주"}, {"id": "L012", "cat": "main", "name": "Reading 5", "dur": "5주"}, {"id": "L013", "cat": "main", "name": "Reading 6", "dur": "5주"}, {"id": "L014", "cat": "main", "name": "Basic 1", "dur": "5주"}, {"id": "L015", "cat": "main", "name": "Basic 2", "dur": "5주"}, {"id": "L016", "cat": "main", "name": "Basic 3", "dur": "5주"}, {"id": "L017", "cat": "main", "name": "Basic 4", "dur": "5주"}, {"id": "L018", "cat": "main", "name": "Basic 5", "dur": "5주"}, {"id": "L019", "cat": "main", "name": "Basic 6", "dur": "5주"}, {"id": "L020", "cat": "main", "name": "Basic 7", "dur": "5주"}, {"id": "L021", "cat": "main", "name": "Basic 8", "dur": "5주"}, {"id": "L022", "cat": "main", "name": "Basic 9", "dur": "5주"}, {"id": "L023", "cat": "main", "name": "Basic 10", "dur": "5주"}, {"id": "L024", "cat": "main", "name": "Basic 11", "dur": "5주"}, {"id": "L025", "cat": "main", "name": "Basic 12", "dur": "5주"}, {"id": "L026", "cat": "main", "name": "5형식 (주+동+시)", "dur": "4주"}, {"id": "L027", "cat": "main", "name": "5형식 (부사구)", "dur": "4주"}, {"id": "L028", "cat": "main", "name": "5형식 (준동사)", "dur": "4주"}, {"id": "L029", "cat": "main", "name": "5형식 (분석/해석하기)", "dur": "4주"}, {"id": "L030", "cat": "main", "name": "3800 해석 (1단계)", "dur": "17주"}, {"id": "L031", "cat": "main", "name": "3800 해석 (2단계)", "dur": "17주"}, {"id": "L032", "cat": "main", "name": "천문장 입문(Test)", "dur": "22주"}, {"id": "L033", "cat": "main", "name": "천문장 기본(Test)", "dur": "22주"}, {"id": "L034", "cat": "main", "name": "고등 미니 모의고사", "dur": "13주"}, {"id": "L087", "cat": "main", "name": "Beginner Sentence build up", "dur": "1일"}, {"id": "L088", "cat": "main", "name": "Inter Sentence build up", "dur": "1일"}, {"id": "L035", "cat": "sub", "name": "Alphabet 쓰기 1", "dur": "4주"}, {"id": "L036", "cat": "sub", "name": "Alphabet 쓰기 2", "dur": "4주"}, {"id": "L037", "cat": "sub", "name": "Ph 워크북 1", "dur": "8주"}, {"id": "L038", "cat": "sub", "name": "Ph 워크북 2", "dur": "8주"}, {"id": "L039", "cat": "sub", "name": "Ph 워크북 3", "dur": "8주"}, {"id": "L040", "cat": "sub", "name": "Ph 워크북 4", "dur": "8주"}, {"id": "L041", "cat": "sub", "name": "Ph 워크북 5", "dur": "8주"}, {"id": "L042", "cat": "sub", "name": "Ph 워크북 6", "dur": "8주"}, {"id": "L043", "cat": "sub", "name": "Ph Speed 워크북 1", "dur": "8주"}, {"id": "L044", "cat": "sub", "name": "Ph Speed 워크북 2", "dur": "8주"}, {"id": "L045", "cat": "sub", "name": "Ph Speed 워크북 3", "dur": "8주"}, {"id": "L046", "cat": "sub", "name": "워크북 E1", "dur": "8주"}, {"id": "L047", "cat": "sub", "name": "워크북 E2", "dur": "8주"}, {"id": "L048", "cat": "sub", "name": "워크북 E3", "dur": "8주"}, {"id": "L049", "cat": "sub", "name": "워크북 E4", "dur": "8주"}, {"id": "L050", "cat": "sub", "name": "워크북 E5", "dur": "8주"}, {"id": "L051", "cat": "sub", "name": "워크북 E6", "dur": "8주"}, {"id": "L052", "cat": "sub", "name": "워크북 M", "dur": "5주"}, {"id": "L053", "cat": "sub", "name": "3800 드릴 (1단계)", "dur": "35주"}, {"id": "L054", "cat": "sub", "name": "3800 드릴 (2단계)", "dur": "35주"}, {"id": "L055", "cat": "sub", "name": "3800 드릴 (3단계)", "dur": "35주"}, {"id": "L056", "cat": "sub", "name": "Prerequisite 초 (A)", "dur": "6주"}, {"id": "L057", "cat": "sub", "name": "Prerequisite 중 intro (A)", "dur": "6주"}, {"id": "L058", "cat": "sub", "name": "Prerequisite 초 (B)", "dur": "6주"}, {"id": "L059", "cat": "sub", "name": "Prerequisite 중 intro (B)", "dur": "6주"}, {"id": "L060", "cat": "sub", "name": "초등 1단계 (단어장)", "dur": "17주"}, {"id": "L061", "cat": "sub", "name": "초등 2단계 (단어장)", "dur": "17주"}, {"id": "L062", "cat": "sub", "name": "3인칭 일반동사 (단어장)", "dur": "4주"}, {"id": "L063", "cat": "sub", "name": "과거 일반동사 (단어장)", "dur": "4주"}, {"id": "L064", "cat": "sub", "name": "과거/과거분사 (단어장)", "dur": "4주"}, {"id": "L065", "cat": "sub", "name": "중등 1단계 (단어장)", "dur": "13주"}, {"id": "L066", "cat": "sub", "name": "중등 2단계 (단어장)", "dur": "13주"}, {"id": "L067", "cat": "voca", "name": "초등 주니어 20.65", "dur": "17주"}, {"id": "L068", "cat": "voca", "name": "초등 1단계 40.70 (리콜)", "dur": "17주"}, {"id": "L069", "cat": "voca", "name": "초등 1단계 40.70 (객관식)", "dur": "17주"}, {"id": "L070", "cat": "voca", "name": "초등 1단계 40.70 (주관식)", "dur": "17주"}, {"id": "L071", "cat": "voca", "name": "초등 2단계 40.70 (리콜)", "dur": "17주"}, {"id": "L072", "cat": "voca", "name": "초등 2단계 40.70 (객관식)", "dur": "17주"}, {"id": "L073", "cat": "voca", "name": "초등 2단계 40.70 (주관식)", "dur": "17주"}, {"id": "L074", "cat": "voca", "name": "3인칭 일반동사", "dur": "4주"}, {"id": "L075", "cat": "voca", "name": "과거 일반동사", "dur": "4주"}, {"id": "L076", "cat": "voca", "name": "과거 과거분사", "dur": "4주"}, {"id": "L077", "cat": "voca", "name": "중등 1단계 100.50 (리콜)", "dur": "13주"}, {"id": "L078", "cat": "voca", "name": "중등 1단계 100.50 (객관식)", "dur": "13주"}, {"id": "L079", "cat": "voca", "name": "중등 1단계 100.50 (주관식)", "dur": "13주"}, {"id": "L080", "cat": "voca", "name": "중등 2단계 100.50 (리콜)", "dur": "13주"}, {"id": "L081", "cat": "voca", "name": "중등 2단계 100.50 (객관식)", "dur": "13주"}, {"id": "L082", "cat": "voca", "name": "중등 2단계 100.50 (주관식)", "dur": "13주"}, {"id": "L083", "cat": "voca", "name": "한끝 고등 기본 30.42", "dur": "9주"}, {"id": "L084", "cat": "voca", "name": "5형식 단어", "dur": "4주"}, {"id": "L085", "cat": "voca", "name": "천문장 입문 단어 20.88", "dur": "22주"}, {"id": "L086", "cat": "voca", "name": "천문장 기본 단어 25.88", "dur": "22주"}, {"id": "L089", "cat": "short", "name": "중2. 1학기 중간", "dur": "5주"}, {"id": "L090", "cat": "short", "name": "중2. 1학기 중간- 부교재", "dur": "5주"}, {"id": "L091", "cat": "short", "name": "중3. 1학기 중간", "dur": "5주"}, {"id": "L092", "cat": "short", "name": "중3. 1학기 중간- 부교재", "dur": "5주"}, {"id": "L093", "cat": "short", "name": "중2. 1학기 기말", "dur": "5주"}, {"id": "L094", "cat": "short", "name": "중2. 1학기 기말- 부교재", "dur": "5주"}, {"id": "L095", "cat": "short", "name": "중3. 1학기 기말", "dur": "5주"}, {"id": "L096", "cat": "short", "name": "중3. 1학기 기말- 부교재", "dur": "5주"}, {"id": "L097", "cat": "short", "name": "중1. 2학기 중간", "dur": "5주"}, {"id": "L098", "cat": "short", "name": "중1. 2학기 중간- 부교재", "dur": "5주"}, {"id": "L099", "cat": "short", "name": "중2. 2학기 중간", "dur": "5주"}, {"id": "L100", "cat": "short", "name": "중2. 2학기 중간- 부교재", "dur": "5주"}, {"id": "L101", "cat": "short", "name": "중3. 2학기 중간", "dur": "5주"}, {"id": "L102", "cat": "short", "name": "중3. 2학기 중간- 부교재", "dur": "5주"}, {"id": "L103", "cat": "short", "name": "중1. 2학기 기말", "dur": "5주"}, {"id": "L104", "cat": "short", "name": "중1. 2학기 기말- 부교재", "dur": "5주"}, {"id": "L105", "cat": "short", "name": "중2. 2학기 기말", "dur": "5주"}, {"id": "L106", "cat": "short", "name": "중2. 2학기 기말- 부교재", "dur": "5주"}, {"id": "L107", "cat": "short", "name": "중3. 2학기 기말", "dur": "5주"}, {"id": "L108", "cat": "short", "name": "중3. 2학기 기말- 부교재", "dur": "5주"}];
 var EMBED = document.getElementById('roadmap-data').textContent;   // 처음 한 번 넣을 기본 로드맵
@@ -1382,10 +1383,10 @@ function stuDetail(st){
   h+='<span class="sp" style="flex:1"></span>'+'<button class="btn" data-s="close">닫기</button></div>';
   var ex=stuExams(st);
   if(st.school){var upc=ex.filter(function(o){return o.e+o.len>now});var pr=rows.filter(function(r){return r.pause!==false}),prT=pr.length===rows.length?'모든 줄이':pr.map(function(r){return esc(r.name)}).join('·')+' 줄이';
-    h+='<div class="note exinfo">'+(upc.length?upc.map(function(o){var a=mdK(idxISO(o.e)).replace(/\(.\)/,''),b=mdK(idxISO(o.e+o.len-1/7)).replace(/\(.\)/,'');return '<span class="exchip">시험대비 '+esc(a)+'~'+esc(b)+' · '+(o.x.weeks||5)+'주</span>'+(o.x.name?'<span>'+esc(String(o.x.name).replace(/\s*시험대비$/,''))+'</span>':'')}).join(' ')+'<span>· '+prT+' 이 기간만큼 뒤로 밀려요</span>':'시험대비: 예정된 시험대비 기간이 없어요 ('+esc(st.school)+')')+'</div>'}
+    if(upc.length)/* v138 시험대비가 없으면 안내 줄을 숨겨요 */h+='<div class="note exinfo">'+(upc.length?upc.map(function(o){var a=mdK(idxISO(o.e)).replace(/\(.\)/,''),b=mdK(idxISO(o.e+o.len-1/7)).replace(/\(.\)/,'');return '<span class="exchip">시험대비 '+esc(a)+'~'+esc(b)+' · '+(o.x.weeks||5)+'주</span>'+(o.x.name?'<span>'+esc(String(o.x.name).replace(/\s*시험대비$/,''))+'</span>':'')}).join(' ')+'<span>· '+prT+' 이 기간만큼 뒤로 밀려요</span>':'시험대비: 예정된 시험대비 기간이 없어요 ('+esc(st.school)+')')+'</div>'}
   var lo=Math.floor(now)-13,hi=Math.ceil(now)+104,HI=histOn?histOf(st):null;
-  if(HI&&HI.length){HI.forEach(function(x){var a=ymParse(x.m);if(a!=null)lo=Math.min(lo,Math.floor(a)-2)})}
-  rows.forEach(function(r){var P=stuPlan(st,r.id);if(P){lo=Math.min(lo,Math.floor(P.from)-2);P.segs.forEach(function(g){hi=Math.max(hi,Math.ceil(g.cal+g.len)+8)})}});
+  /* v139 지난 기록은 아래 목록으로 — 달력 범위를 넓히지 않아요 */
+  rows.forEach(function(r){var P=stuPlan(st,r.id);if(P){lo=Math.min(lo,Math.floor(P.from)-2);P.segs.forEach(function(g){hi=Math.max(hi,Math.ceil(g.cal+g.len)+8);if(!g.exam)lo=Math.min(lo,Math.max(Math.floor(g.cal)-2,Math.floor(dateIdx('2026-06-15'))))/* v139 앱 기록으로 그린 칸이 잘리지 않게 (2026-06 중순까지) */})}});
   hi=Math.min(hi,lo+572);var span=hi-lo;stuLo=lo;
   // 달력 머리: 달마다 한 칸 (안쪽 세로줄 = 주)
   var EXS=stuExams(st).filter(function(o){return !o.x.vac});
@@ -1472,33 +1473,23 @@ function stuDetail(st){
   if(stuAddOpen&&addPit){var pit=addPit;/* v99 배부된 교재 뒤에도 추가할 수 있게 */
     h+='<div class="sbar2 addf"><b>'+esc(pit.title)+'</b> 뒤에 추가: <select id="sa-lib"><option value="">'+esc(rowOf(stuPick.row).name)+' 교재에서 고르기</option>'+routeOptions(stuPick.row)+'</select> 또는 <input id="sa-title" placeholder="직접 입력" style="width:130px"> <input id="sa-len" type="number" min="1" value="4" style="width:56px">주 <button class="btn sm primary" data-s="ci" data-op="addgo">추가</button><button class="btn sm" data-s="ci" data-op="addcancel">취소</button></div>';
   }
-  var hLab='',hLanes='';HI=histCut(HI);var AH=histOn?appHistOf(st):[];
+  /* v139 지난 기록은 날짜 칸 대신 줄마다 한 줄 칩으로 (장부 회색 · 숙제앱 연두, 한 순서대로) */
+  var hLab='',hLanes='',histBox='';HI=histCut(HI);var AH=histOn?appHistOf(st):[];
   if((HI&&HI.length)||AH.length){HI=HI||[];
     var HR=HIST.rows&&HIST.rows.length?HIST.rows:['주교재','부교재','보카','단어장','시험대비·기타'];
-    hLab+='<div class="hsep">지난 기록</div>';
-    hLanes+='<div class="hsepl" style="width:'+(span*SW)+'px"><span>지난 기록 · 2026년 6월까지는 월별청구 장부, 7월부터는 숙제앱 완료 기록</span></div>';
-    HR.forEach(function(nm,k){
-      if(!HI.some(function(x){return x.r===k}))return;
-      hLab+='<div class="hlab">장부 · '+esc(nm)+'</div>';
-      hLanes+='<div class="slane hist" style="--sw:'+SW+'px;width:'+(span*SW)+'px">';
-      HI.filter(function(x){return x.r===k}).forEach(function(x){var a=ymParse(x.m);if(a==null)return;var wn=x.n*M2W;if(a+wn<=lo||a>=hi)return;
-        var hc=histColor(x.t,k);hLanes+='<div class="hblk h'+k+'" title="'+esc(x.m)+' · '+esc(x.t)+'" style="left:'+((a-lo)*SW+2)+'px;width:'+Math.max(8,wn*SW-4)+'px;background:#'+hc[0]+';color:#'+hc[1]+';border-color:#'+blend(hc[0],'000000',0.12)+'">'+(wn*SW>30?esc(x.t):'')+'</div>'});
-      hLanes+='<div class="today" style="left:'+((now-lo)*SW)+'px"></div></div>';
-    });
-    AH_ROWS.forEach(function(nm){var L=AH.filter(function(x){return x.r===nm});if(!L.length)return;
-      var lines=[],els=[];L.sort(function(p,q){return (p.s||p.e)<(q.s||q.e)?-1:1}).forEach(function(x){var e=dateIdx(x.e),s=x.s?dateIdx(x.s):null;if(e==null)return;var ex=(e-lo)*SW;
-        var lbl=(s!=null?'':'✓ '+mdK(x.e).replace(/\(.\)/,'')+' ')+x.t,w=Math.min(260,lbl.length*6.4+14),x0,x1;
-        if(s!=null&&(e-s)*SW>=24){x0=(s-lo)*SW;x1=Math.max(ex,x0+w)}else{x1=ex+2;x0=x1-w;s=null}
-        if(x1<0||x0>span*SW)return;var li=0;while(lines[li]!=null&&lines[li]>x0-4)li++;lines[li]=x1;els.push({x:x,s:s,e:e,li:li,x0:x0,x1:x1,lbl:lbl})});
-      var nL=Math.max(1,lines.length);hLab+='<div class="hlab ah" style="height:'+(nL*22+4)+'px">앱 · '+esc(nm)+'</div>';
-      hLanes+='<div class="slane hist ah" style="--sw:'+SW+'px;width:'+(span*SW)+'px;height:'+(nL*22+4)+'px">';
-      els.forEach(function(o){var tip=(o.x.s?o.x.s+' ~ ':'')+o.x.e+' 완료 · '+o.x.t;
-        if(o.s!=null)hLanes+='<div class="ahb" title="'+esc(tip)+'" style="left:'+(o.x0+1)+'px;width:'+Math.max(10,(o.e-o.s)*SW-2)+'px;top:'+(o.li*22+3)+'px">'+esc(o.x.t)+' ✓</div>';
-        else hLanes+='<div class="ahp" title="'+esc(tip)+'" style="left:'+o.x0+'px;width:'+(o.x1-o.x0)+'px;top:'+(o.li*22+3)+'px">'+esc(o.lbl)+'</div>'});
-      hLanes+='<div class="today" style="left:'+((now-lo)*SW)+'px"></div></div>'});
+    var ORD=['주교재','부교재','보카','홈보카','수업보카','단어장','단기·기타'],G={};
+    var catJ=function(nm){nm=String(nm||'');if(/주교재/.test(nm))return '주교재';if(/부교재/.test(nm))return '부교재';if(/단어장/.test(nm))return '단어장';if(/보카|단어/.test(nm))return '보카';return '단기·기타'};
+    var catA=function(nm){return nm==='단기'||nm==='기타'?'단기·기타':nm};
+    HI.forEach(function(x){var a=ymParse(x.m);(G[catJ(HR[x.r])]=G[catJ(HR[x.r])]||[]).push({t:String(x.t||'').trim(),k:a==null?0:a,j:1,tip:x.m})});
+    AH.forEach(function(x){var a=dateIdx(x.s||x.e);(G[catA(x.r)]=G[catA(x.r)]||[]).push({t:String(x.t||'').trim(),k:a==null?0:a,j:0,tip:(x.s?x.s+' ~ ':'')+x.e+' 완료'})});
+    var rowsHB='';ORD.forEach(function(nm){var L=(G[nm]||[]).filter(function(o){return o.t}).sort(function(p,q){return p.k-q.k||q.j-p.j});if(!L.length)return;var out=[],pv=null;
+      L.forEach(function(o){if(pv&&pv.t===o.t&&pv.j===o.j)return;pv=o;out.push('<span class="hc'+(o.j?' j':'')+'" title="'+esc((o.j?'장부 · ':'숙제앱 · ')+o.tip)+'">'+esc(o.t)+'</span>')});
+      rowsHB+='<div class="hbr"><div class="hbl">'+esc(nm)+'</div><div class="hbc">'+out.join('<span class="har">›</span>')+'</div></div>'});
+    histBox='<div class="hbox"><div class="hbh">지난 기록 <span class="hint">끝낸 교재를 한 순서대로 · <span class="hc j sm">장부 (2026년 6월까지)</span> <span class="hc sm">숙제앱 완료</span></span></div>'+rowsHB+'</div>';
   }
   h+='<div style="display:grid;grid-template-columns:max-content minmax(0,1fr);margin-top:8px"><div>'+'<div style="height:46px"></div>'+(exL?'<div class="hlab exh">시험대비</div>':'')+(distL?'<div class="hlab" style="height:22px;background:#fffaf2;color:#b54708">배부 ◆</div>':'')+rows.map(function(r){var t=stuStatus(st,r.id);var cu=st.custom&&st.custom[r.id]&&st.custom[r.id].length;return '<div class="plab'+(r.kind==='vocab'?' v':'')+(rowTwo(st,r.id)?' two':'')+'" title="지금: '+esc(t.exam?'시험대비':(t.cur?t.cur.title:'—'))+'"><span>'+esc(r.name)+(cu?' <i class=\'cdot\' title=\'개인 계획\'>●</i>':'')+'</span></div>'}).join('')+hLab+'</div>';
   h+='<div class="stl" id="stl"><div class="stlin" style="width:'+(span*SW)+'px">'+axis+exL+lanes+hLanes+'</div></div></div>';
+  h+=histBox;
   h+='</div>';
   if(!stuKeepScroll)stuScrollToday=Math.max(0,(now-lo-6)*SW);
   return h;
